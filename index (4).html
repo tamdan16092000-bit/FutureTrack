@@ -1,0 +1,1068 @@
+import { useState } from "react";
+
+const style = `
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: rgba(255,255,255,0.07);
+    --accent: #f59e0b;
+    --accent2: #06b6d4;
+    --accent3: #a78bfa;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --red: #f87171;
+    --green: #34d399;
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: 'Be Vietnam Pro', sans-serif; }
+
+  .app {
+    min-height: 100vh;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(167,139,250,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(6,182,212,0.08) 0%, transparent 50%);
+    padding: 24px 16px;
+  }
+
+  .header { text-align: center; margin-bottom: 40px; position: relative; }
+  .logo-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(6,182,212,0.15));
+    border: 1px solid rgba(245,158,11,0.3); border-radius: 100px;
+    padding: 8px 20px; margin-bottom: 20px; font-size: 13px;
+    color: var(--accent); letter-spacing: 2px; text-transform: uppercase; font-weight: 600;
+  }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+  .title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 8vw, 72px); font-weight: 900; line-height: 1; margin-bottom: 12px;
+    background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 40%, #06b6d4 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .subtitle { color: var(--muted); font-size: 16px; font-weight: 300; max-width: 500px; margin: 0 auto; line-height: 1.6; }
+
+  .progress-wrap { max-width: 700px; margin: 0 auto 32px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .progress-track { height: 4px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+  .phase-label {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--accent3); margin-top: 10px;
+    background: rgba(167,139,250,0.1); border: 1px solid rgba(167,139,250,0.2);
+    border-radius: 100px; padding: 3px 12px;
+  }
+
+  .card {
+    max-width: 700px; margin: 0 auto 24px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 32px; position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+  }
+
+  .section-tag {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 12px;
+  }
+  .question-title { font-size: clamp(17px, 3vw, 22px); font-weight: 700; line-height: 1.35; margin-bottom: 8px; color: var(--text); }
+  .question-desc { color: var(--muted); font-size: 14px; line-height: 1.6; margin-bottom: 24px; }
+
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .options-grid.col1 { grid-template-columns: 1fr; }
+  .options-grid.col3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .option-btn {
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 14px 16px; cursor: pointer;
+    transition: all 0.25s; text-align: left; color: var(--text);
+    display: flex; align-items: flex-start; gap: 12px;
+    font-family: 'Be Vietnam Pro', sans-serif;
+  }
+  .option-btn:hover { border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.06); transform: translateY(-1px); }
+  .option-btn.selected { border-color: var(--accent); background: rgba(245,158,11,0.12); }
+  .option-icon { font-size: 22px; line-height: 1; flex-shrink: 0; }
+  .option-label { font-size: 13px; font-weight: 600; line-height: 1.3; margin-bottom: 2px; }
+  .option-sub { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+  .slider-wrap { margin: 8px 0 16px; }
+  .slider-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  input[type=range] { width: 100%; -webkit-appearance: none; height: 6px; border-radius: 6px; background: var(--surface2); outline: none; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent); border: 3px solid var(--bg);
+    box-shadow: 0 0 10px rgba(245,158,11,0.5); cursor: pointer;
+  }
+  .slider-value { text-align: center; font-size: 28px; font-weight: 700; color: var(--accent); margin-top: 8px; font-family: 'Playfair Display', serif; }
+
+  .subjects-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+  .subject-tag {
+    padding: 8px 16px; border-radius: 100px; border: 1.5px solid var(--border);
+    background: var(--surface2); cursor: pointer; font-size: 13px; font-weight: 500;
+    transition: all 0.2s; color: var(--text); font-family: 'Be Vietnam Pro', sans-serif;
+  }
+  .subject-tag:hover { border-color: rgba(167,139,250,0.5); background: rgba(167,139,250,0.08); }
+  .subject-tag.selected { border-color: var(--accent3); background: rgba(167,139,250,0.15); color: var(--accent3); font-weight: 600; }
+  .tag-hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  .scale-row { display: flex; gap: 8px; justify-content: space-between; margin: 8px 0 6px; }
+  .scale-btn {
+    flex: 1; padding: 14px 4px; border-radius: 12px; border: 1.5px solid var(--border);
+    background: var(--surface2); cursor: pointer; font-size: 18px; transition: all 0.2s;
+    font-family: 'Be Vietnam Pro', sans-serif; text-align: center; color: var(--text);
+  }
+  .scale-btn:hover { border-color: rgba(245,158,11,0.4); transform: translateY(-2px); }
+  .scale-btn.selected { border-color: var(--accent); background: rgba(245,158,11,0.12); }
+  .scale-num { font-size: 11px; color: var(--muted); margin-top: 3px; font-weight: 500; }
+
+  .btn-row { display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; }
+  .btn { padding: 12px 28px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; font-family: 'Be Vietnam Pro', sans-serif; display: flex; align-items: center; gap: 8px; }
+  .btn-ghost { background: transparent; border: 1.5px solid var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--muted); color: var(--text); }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), #f97316); color: #0a0f1e; box-shadow: 0 4px 20px rgba(245,158,11,0.3); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(245,158,11,0.4); }
+  .btn-primary:disabled { opacity: 0.4; transform: none; cursor: not-allowed; }
+
+  /* RESULT */
+  .result-header { text-align: center; margin-bottom: 32px; }
+  .result-emoji { font-size: 64px; margin-bottom: 16px; }
+  .result-title { font-family: 'Playfair Display', serif; font-size: clamp(24px, 5vw, 36px); font-weight: 900; color: var(--text); margin-bottom: 8px; }
+  .result-sub { color: var(--muted); font-size: 15px; line-height: 1.6; }
+
+  .recommend-card {
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 16px; padding: 20px; margin-bottom: 12px; transition: all 0.2s;
+  }
+  .recommend-card:hover { border-color: rgba(245,158,11,0.3); transform: translateY(-2px); }
+  .recommend-card.top { border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.04); }
+  .rc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+  .rc-name { font-size: 15px; font-weight: 700; color: var(--text); }
+  .score-badge { background: linear-gradient(135deg, var(--accent), #f97316); color: #0a0f1e; font-weight: 700; font-size: 13px; padding: 4px 12px; border-radius: 100px; white-space: nowrap; }
+  .rc-subjects { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .rc-subject { font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 6px; background: rgba(167,139,250,0.12); color: var(--accent3); border: 1px solid rgba(167,139,250,0.2); }
+  .rc-subject.match { background: rgba(245,158,11,0.12); color: var(--accent); border-color: rgba(245,158,11,0.2); }
+  .rc-desc { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
+  .rc-careers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .career-chip { font-size: 11px; padding: 3px 10px; border-radius: 100px; background: rgba(6,182,212,0.1); color: var(--accent2); border: 1px solid rgba(6,182,212,0.15); }
+
+  .match-bar-wrap { margin: 6px 0 12px; }
+  .match-bar-track { height: 6px; background: var(--surface); border-radius: 6px; overflow: hidden; }
+  .match-bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 1s ease; }
+
+  .profile-card {
+    background: rgba(167,139,250,0.05); border: 1px solid rgba(167,139,250,0.15);
+    border-radius: 16px; padding: 20px; margin-bottom: 16px;
+  }
+  .profile-title { font-size: 14px; font-weight: 700; color: var(--accent3); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .profile-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .profile-row:last-child { border-bottom: none; }
+  .profile-key { color: var(--muted); }
+  .profile-val { color: var(--text); font-weight: 600; text-align: right; max-width: 60%; }
+
+  .tips-card { background: rgba(6,182,212,0.05); border: 1px solid rgba(6,182,212,0.15); border-radius: 16px; padding: 20px; margin-top: 16px; }
+  .tips-title { font-size: 14px; font-weight: 700; color: var(--accent2); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .tip-item { display: flex; gap: 10px; font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 8px; }
+  .tip-num { color: var(--accent2); font-weight: 700; flex-shrink: 0; }
+
+  .restart-btn {
+    display: block; width: 100%; padding: 16px;
+    background: var(--surface2); border: 1.5px dashed var(--border);
+    border-radius: 14px; color: var(--muted); font-size: 14px; font-weight: 600;
+    cursor: pointer; text-align: center; margin-top: 16px; transition: all 0.2s;
+    font-family: 'Be Vietnam Pro', sans-serif;
+  }
+  .restart-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .intro-features { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 24px 0; }
+  .feature-item { text-align: center; padding: 20px 12px; background: var(--surface2); border-radius: 14px; border: 1px solid var(--border); }
+  .feature-icon { font-size: 28px; margin-bottom: 8px; }
+  .feature-text { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .feature-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+
+  .start-btn {
+    width: 100%; padding: 18px; background: linear-gradient(135deg, var(--accent), #f97316);
+    border: none; border-radius: 14px; font-size: 16px; font-weight: 700; color: #0a0f1e;
+    cursor: pointer; transition: all 0.2s; font-family: 'Be Vietnam Pro', sans-serif;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    box-shadow: 0 8px 30px rgba(245,158,11,0.3);
+  }
+  .start-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(245,158,11,0.4); }
+
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+  .result-section-title { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin: 20px 0 12px; }
+
+  @media (max-width: 500px) {
+    .options-grid { grid-template-columns: 1fr; }
+    .options-grid.col3 { grid-template-columns: 1fr 1fr; }
+    .intro-features { grid-template-columns: 1fr; }
+    .card { padding: 20px; }
+    .scale-btn { padding: 10px 2px; font-size: 16px; }
+  }
+`;
+
+// ─── DATA ────────────────────────────────────────────────────────────────────
+
+const SUBJECTS_ALL = [
+  "Toán", "Ngữ Văn", "Tiếng Anh", "Vật Lý", "Hóa Học", "Sinh Học",
+  "Lịch Sử", "Địa Lý", "GDCD", "Tin Học", "Công Nghệ",
+  "Tiếng Nhật", "Tiếng Pháp", "Tiếng Trung", "Tiếng Đức", "Tiếng Hàn",
+  "Giáo dục thể chất", "Âm nhạc", "Mỹ thuật"
+];
+
+const COMBOS = [
+  {
+    code: "A00", name: "A00 - Toán - Lý - Hóa",
+    subjects: ["Toán", "Vật Lý", "Hóa Học"],
+    desc: "Tổ hợp khoa học tự nhiên kinh điển, mở ra nhiều cánh cửa kỹ thuật và công nghệ.",
+    careers: ["Kỹ sư cơ khí", "Kỹ sư xây dựng", "Kiến trúc sư", "Vật lý kỹ thuật", "Kỹ thuật hóa học", "Địa chất"],
+    traits: ["logic", "science", "math"],
+  },
+  {
+    code: "A01", name: "A01 - Toán - Lý - Anh",
+    subjects: ["Toán", "Vật Lý", "Tiếng Anh"],
+    desc: "Kết hợp tư duy kỹ thuật với ngoại ngữ, rất phù hợp ngành công nghệ hiện đại.",
+    careers: ["Lập trình viên", "Kỹ sư phần mềm", "Kỹ thuật điện tử", "Tự động hóa", "Viễn thông", "An ninh mạng"],
+    traits: ["logic", "tech", "math", "english"],
+  },
+  {
+    code: "B00", name: "B00 - Toán - Hóa - Sinh",
+    subjects: ["Toán", "Hóa Học", "Sinh Học"],
+    desc: "Tổ hợp cốt lõi cho y dược và khoa học sự sống.",
+    careers: ["Bác sĩ đa khoa", "Dược sĩ", "Nha sĩ", "Công nghệ sinh học", "Thực phẩm", "Môi trường"],
+    traits: ["science", "med", "biology"],
+  },
+  {
+    code: "B08", name: "B08 - Toán - Sinh - Anh",
+    subjects: ["Toán", "Sinh Học", "Tiếng Anh"],
+    desc: "Phù hợp y tế quốc tế và nghiên cứu sinh học hiện đại.",
+    careers: ["Y học dự phòng", "Dinh dưỡng", "Điều dưỡng quốc tế", "Thú y", "Nông nghiệp công nghệ cao"],
+    traits: ["science", "med", "english", "biology"],
+  },
+  {
+    code: "C00", name: "C00 - Văn - Sử - Địa",
+    subjects: ["Ngữ Văn", "Lịch Sử", "Địa Lý"],
+    desc: "Tổ hợp khoa học xã hội thuần túy, phù hợp tư duy nhân văn và sáng tạo.",
+    careers: ["Nhà báo", "Biên tập viên", "Nhà văn", "Hướng dẫn viên du lịch", "Giáo viên văn", "Địa lý học"],
+    traits: ["create", "social", "history"],
+  },
+  {
+    code: "C01", name: "C01 - Văn - Toán - Lý",
+    subjects: ["Ngữ Văn", "Toán", "Vật Lý"],
+    desc: "Kết hợp độc đáo giữa tư duy phân tích và biểu đạt ngôn ngữ.",
+    careers: ["Truyền thông khoa học", "Sư phạm Toán", "Quản lý giáo dục", "Hành chính công"],
+    traits: ["create", "logic", "math"],
+  },
+  {
+    code: "C08", name: "C08 - Văn - GDCD - Anh",
+    subjects: ["Ngữ Văn", "GDCD", "Tiếng Anh"],
+    desc: "Tổ hợp phù hợp ngành xã hội, luật và truyền thông quốc tế.",
+    careers: ["Luật sư", "Thẩm phán", "Công tác xã hội", "Tâm lý học", "Nhân quyền", "NGO"],
+    traits: ["social", "create", "english", "law"],
+  },
+  {
+    code: "D01", name: "D01 - Văn - Toán - Anh",
+    subjects: ["Ngữ Văn", "Toán", "Tiếng Anh"],
+    desc: "Tổ hợp đa năng nhất, xét tuyển được rất nhiều ngành hot.",
+    careers: ["Thương mại quốc tế", "Ngoại giao", "Quản trị kinh doanh", "Marketing", "Tài chính", "Truyền thông"],
+    traits: ["biz", "english", "create", "logic"],
+  },
+  {
+    code: "D07", name: "D07 - Toán - Hóa - Anh",
+    subjects: ["Toán", "Hóa Học", "Tiếng Anh"],
+    desc: "Tổ hợp mạnh cho kinh tế và kỹ thuật hóa học quốc tế.",
+    careers: ["Tài chính - Ngân hàng", "Kế toán kiểm toán", "Kỹ thuật hóa học", "Kinh tế học", "Phân tích dữ liệu"],
+    traits: ["biz", "math", "science", "english"],
+  },
+  {
+    code: "D08", name: "D08 - Toán - Sinh - Anh",
+    subjects: ["Toán", "Sinh Học", "Tiếng Anh"],
+    desc: "Kết hợp sinh học với ngoại ngữ, phù hợp y tế và nghiên cứu quốc tế.",
+    careers: ["Y học quốc tế", "Nghiên cứu sinh học", "Công nghệ dược", "Dinh dưỡng & thực phẩm"],
+    traits: ["med", "english", "science", "biology"],
+  },
+  {
+    code: "D09", name: "D09 - Toán - Sử - Anh",
+    subjects: ["Toán", "Lịch Sử", "Tiếng Anh"],
+    desc: "Tổ hợp đặc biệt phù hợp ngành hành chính quốc tế và kinh tế.",
+    careers: ["Ngoại giao kinh tế", "Quản lý nhà nước", "Phân tích chính sách", "Lịch sử kinh tế"],
+    traits: ["biz", "history", "english", "math"],
+  },
+  {
+    code: "D14", name: "D14 - Văn - Sử - Anh",
+    subjects: ["Ngữ Văn", "Lịch Sử", "Tiếng Anh"],
+    desc: "Tổ hợp nhân văn và ngoại ngữ, lý tưởng cho báo chí và quan hệ quốc tế.",
+    careers: ["Phóng viên quốc tế", "Biên dịch viên", "Quan hệ công chúng (PR)", "Du lịch văn hóa", "Ngoại giao"],
+    traits: ["create", "social", "english", "history"],
+  },
+  {
+    code: "D15", name: "D15 - Văn - Địa - Anh",
+    subjects: ["Ngữ Văn", "Địa Lý", "Tiếng Anh"],
+    desc: "Phù hợp du lịch, quản lý tài nguyên và truyền thông địa lý.",
+    careers: ["Quản lý du lịch", "Địa lý ứng dụng", "Quy hoạch đô thị", "Môi trường quốc tế"],
+    traits: ["social", "create", "english"],
+  },
+  {
+    code: "A02", name: "A02 - Toán - Lý - Sinh",
+    subjects: ["Toán", "Vật Lý", "Sinh Học"],
+    desc: "Tổ hợp liên ngành kỹ thuật và sinh học, mở ra hướng công nghệ y sinh.",
+    careers: ["Kỹ thuật y sinh", "Vật lý y học", "Robot y tế", "Kỹ thuật môi trường"],
+    traits: ["science", "med", "logic", "biology"],
+  },
+  {
+    code: "A16", name: "A16 - Toán - KHTN - Anh",
+    subjects: ["Toán", "Vật Lý", "Tiếng Anh"],
+    desc: "Tổ hợp khoa học tự nhiên có ngoại ngữ, mạnh cho ngành kỹ thuật cao.",
+    careers: ["Trí tuệ nhân tạo (AI)", "Khoa học dữ liệu", "Kỹ thuật số", "IoT & Tự động hóa"],
+    traits: ["tech", "logic", "math", "english"],
+  },
+];
+
+// ─── SCORING ─────────────────────────────────────────────────────────────────
+
+function calcScore(combo, ans) {
+  let score = 0;
+
+  // 1. Subject overlap with liked subjects (max 30)
+  const liked = ans.likedSubjects || [];
+  const overlap = combo.subjects.filter(s => liked.includes(s)).length;
+  score += overlap * 10;
+
+  // 2. Strong subject match (max 20)
+  const strengthMap = {
+    math: ["Toán"],
+    physics: ["Vật Lý"],
+    chemistry: ["Hóa Học"],
+    biology: ["Sinh Học"],
+    literature: ["Ngữ Văn"],
+    english: ["Tiếng Anh"],
+    history: ["Lịch Sử"],
+    geography: ["Địa Lý"],
+    civics: ["GDCD"],
+    it: ["Tin Học"],
+    foreign: ["Tiếng Anh", "Tiếng Nhật", "Tiếng Pháp", "Tiếng Trung", "Tiếng Đức", "Tiếng Hàn"],
+  };
+  const strongArr = ans.strongSubjects || [];
+  strongArr.forEach(s => {
+    const subjs = strengthMap[s] || [];
+    subjs.forEach(sub => {
+      if (combo.subjects.includes(sub)) score += 7;
+    });
+  });
+
+  // 3. Career / field match (max 25)
+  const fieldComboMap = {
+    tech:      ["A01", "A16", "A00"],
+    med:       ["B00", "B08", "D08", "A02"],
+    biz:       ["D01", "D07", "D09"],
+    law:       ["C08", "D01"],
+    social:    ["C00", "C08", "D14", "D15"],
+    art:       ["C00", "C01", "D14"],
+    science:   ["A00", "A02", "B00"],
+    edu:       ["C01", "C00", "D01"],
+    agri:      ["B00", "B08", "D08"],
+    sports:    ["B00", "B08"],
+    lang:      ["D14", "D15", "C08", "D01"],
+    env:       ["B00", "D15", "A02"],
+    finance:   ["D07", "D01", "D09"],
+    tourism:   ["C00", "D15", "D14"],
+    design:    ["C01", "C00"],
+    undecided: [],
+  };
+  const goals = ans.careerGoals || [];
+  goals.forEach(g => {
+    const good = fieldComboMap[g] || [];
+    if (good.includes(combo.code)) score += 8;
+  });
+
+  // 4. Personality match
+  const personalityMap = {
+    analytical: ["A00", "A01", "A16", "D07"],
+    creative:   ["C00", "C01", "D14"],
+    empathetic: ["B00", "B08", "C08"],
+    leader:     ["D01", "D07", "C08"],
+    curious:    ["A02", "B00", "A00"],
+    social_p:   ["C00", "C08", "D14", "D15"],
+    precise:    ["A00", "D07", "B00"],
+    adventurous:["D01", "D14", "A16"],
+  };
+  const traits = ans.personality || [];
+  traits.forEach(t => {
+    const good = personalityMap[t] || [];
+    if (good.includes(combo.code)) score += 5;
+  });
+
+  // 5. Learning style
+  const styleMap = {
+    visual:   ["C00", "D14", "A02"],
+    hands_on: ["A00", "B00", "A02"],
+    reading:  ["C00", "C08", "D14"],
+    group:    ["D01", "C08", "D15"],
+    solo:     ["A01", "A16", "D07"],
+    lab:      ["B00", "A00", "A02"],
+  };
+  if (styleMap[ans.learningStyle]?.includes(combo.code)) score += 5;
+
+  // 6. Study time preference
+  if (ans.studyHours === "high" && ["A00","A01","B00","D07"].includes(combo.code)) score += 5;
+  if (ans.studyHours === "low" && ["C00","D15","D14"].includes(combo.code)) score += 5;
+
+  // 7. Exam confidence
+  const conf = ans.confidence || 3;
+  if (conf >= 4 && ["A00","A01","B00","D07"].includes(combo.code)) score += 5;
+  if (conf <= 2 && ["C00","D15","D14","C08"].includes(combo.code)) score += 5;
+
+  // 8. Pressure from family
+  const pressure = ans.familyPressure || "none";
+  if (pressure === "tech" && ["A01","A16","A00"].includes(combo.code)) score += 3;
+  if (pressure === "med" && ["B00","B08"].includes(combo.code)) score += 3;
+  if (pressure === "none" || pressure === "self") score += 2;
+
+  return Math.min(Math.round(score), 100);
+}
+
+// ─── QUESTIONS ───────────────────────────────────────────────────────────────
+
+const PHASES = [
+  { label: "Phần 1/5 · Sở thích", color: "#f59e0b" },
+  { label: "Phần 2/5 · Năng lực", color: "#06b6d4" },
+  { label: "Phần 3/5 · Định hướng", color: "#a78bfa" },
+  { label: "Phần 4/5 · Tính cách & Phong cách học", color: "#34d399" },
+  { label: "Phần 5/5 · Bối cảnh & Tâm lý", color: "#f87171" },
+];
+
+const QUESTIONS = [
+  // ── PHASE 1: Sở thích ────────────────────────────────────────────────────
+  {
+    phase: 0, tag: "Sở thích", key: "interest", type: "single",
+    title: "Bạn thích làm điều gì nhất khi rảnh rỗi?",
+    desc: "Chọn hoạt động phản ánh đúng nhất bản năng tự nhiên của bạn.",
+    options: [
+      { value: "logic", icon: "🔢", label: "Giải toán / lập trình", sub: "Thích tìm ra quy luật, thuật toán" },
+      { value: "create", icon: "✍️", label: "Viết lách / vẽ / sáng tạo", sub: "Thích tạo ra nội dung, nghệ thuật" },
+      { value: "explore", icon: "🔬", label: "Thí nghiệm / khám phá", sub: "Thích tìm tòi, nghiên cứu" },
+      { value: "connect", icon: "💬", label: "Giao tiếp / giúp đỡ người khác", sub: "Thích nói chuyện, tư vấn, hỗ trợ" },
+    ]
+  },
+  {
+    phase: 0, tag: "Sở thích", key: "favoriteActivity", type: "single",
+    title: "Loại nội dung nào bạn hay tìm đọc/xem nhất?",
+    desc: "Không kể việc học — chọn điều bạn thực sự tự nguyện theo dõi.",
+    options: [
+      { value: "tech_news", icon: "🤖", label: "Công nghệ, AI, khoa học", sub: "Tin tức công nghệ, video khoa học" },
+      { value: "story", icon: "📖", label: "Truyện, văn học, lịch sử", sub: "Tiểu thuyết, lịch sử thế giới" },
+      { value: "nature", icon: "🌿", label: "Thiên nhiên, sức khỏe, sinh vật", sub: "Tự nhiên, y học, dinh dưỡng" },
+      { value: "biz_world", icon: "🌍", label: "Kinh doanh, xã hội, tin tức", sub: "Kinh tế, chính trị, xu hướng XH" },
+    ]
+  },
+  {
+    phase: 0, tag: "Sở thích", key: "dreamProject", type: "single",
+    title: "Nếu được làm 1 dự án tự chọn, bạn sẽ làm gì?",
+    desc: "Hãy tưởng tượng không có rào cản nào — bạn muốn tạo ra điều gì?",
+    options: [
+      { value: "app", icon: "📱", label: "Xây dựng ứng dụng / website", sub: "Lập trình, thiết kế sản phẩm số" },
+      { value: "research", icon: "🧬", label: "Nghiên cứu khoa học / y học", sub: "Thí nghiệm, phát hiện mới" },
+      { value: "book", icon: "📝", label: "Viết sách / làm phim / podcast", sub: "Kể chuyện, truyền thông sáng tạo" },
+      { value: "startup", icon: "🚀", label: "Khởi nghiệp / mở doanh nghiệp", sub: "Kinh doanh, giải quyết vấn đề XH" },
+      { value: "teach", icon: "🎓", label: "Dạy học / tư vấn / hỗ trợ cộng đồng", sub: "Giáo dục, công tác xã hội" },
+    ]
+  },
+  {
+    phase: 0, tag: "Sở thích", key: "subjectEnergy", type: "single",
+    title: "Tiết học nào khiến bạn \"vào guồng\" nhất, không muốn nghỉ?",
+    desc: "Không phải môn bạn điểm cao nhất — mà môn khiến bạn cảm thấy hứng khởi nhất.",
+    options: [
+      { value: "stem", icon: "⚡", label: "Toán / Lý / Hóa / Tin học", sub: "Tính toán, thí nghiệm, lập trình" },
+      { value: "bio_chem", icon: "🌱", label: "Sinh học / Hóa học sự sống", sub: "Cơ thể người, vi sinh, di truyền" },
+      { value: "human", icon: "🏛️", label: "Văn / Sử / Địa / GDCD", sub: "Câu chuyện, văn hóa, xã hội" },
+      { value: "lang_sub", icon: "🗣️", label: "Ngoại ngữ", sub: "Tiếng Anh, Nhật, Pháp, Hàn..." },
+    ]
+  },
+  {
+    phase: 0, tag: "Sở thích", key: "likedSubjects", type: "multi_subjects",
+    title: "Bạn thích học những môn nào?",
+    desc: "Chọn tất cả các môn bạn thực sự yêu thích (không chỉ giỏi).",
+  },
+
+  // ── PHASE 2: Năng lực ────────────────────────────────────────────────────
+  {
+    phase: 1, tag: "Năng lực", key: "strongSubjects", type: "multi_chips",
+    title: "Những môn nào bạn cảm thấy TỰ TIN nhất khi làm bài thi?",
+    desc: "Chọn tất cả các môn bạn tự tin có thể đạt điểm cao.",
+    options: [
+      { value: "math", label: "Toán" }, { value: "physics", label: "Vật Lý" },
+      { value: "chemistry", label: "Hóa Học" }, { value: "biology", label: "Sinh Học" },
+      { value: "literature", label: "Ngữ Văn" }, { value: "english", label: "Tiếng Anh" },
+      { value: "history", label: "Lịch Sử" }, { value: "geography", label: "Địa Lý" },
+      { value: "civics", label: "GDCD" }, { value: "it", label: "Tin Học" },
+      { value: "foreign", label: "Ngoại ngữ khác" },
+    ]
+  },
+  {
+    phase: 1, tag: "Năng lực", key: "mathLevel", type: "single",
+    title: "Bạn đánh giá trình độ Toán của mình ở mức nào?",
+    desc: "Hãy thành thật — đây là thông tin quan trọng để gợi ý phù hợp.",
+    options: [
+      { value: "strong", icon: "💪", label: "Giỏi / xuất sắc", sub: "Thường đạt 8-10 điểm, thích toán nâng cao" },
+      { value: "good", icon: "👍", label: "Khá", sub: "Hiểu bài, làm được hầu hết bài tập cơ bản" },
+      { value: "avg", icon: "😐", label: "Trung bình", sub: "Làm được bài cơ bản, khó với nâng cao" },
+      { value: "weak", icon: "📚", label: "Yếu hơn trung bình", sub: "Toán không phải thế mạnh của tôi" },
+    ]
+  },
+  {
+    phase: 1, tag: "Năng lực", key: "langLevel", type: "single",
+    title: "Tiếng Anh của bạn ở mức độ nào?",
+    desc: "Kỹ năng ngoại ngữ ảnh hưởng đáng kể đến một số tổ hợp xét tuyển.",
+    options: [
+      { value: "advanced", icon: "🌟", label: "Giỏi (IELTS 6.5+ / 8-10 điểm)", sub: "Giao tiếp tốt, tự tin viết luận" },
+      { value: "intermediate", icon: "✅", label: "Khá (tầm 6-7 điểm)", sub: "Đọc hiểu tốt, nói chưa thành thạo" },
+      { value: "basic", icon: "📖", label: "Cơ bản (4-6 điểm)", sub: "Học theo SGK, chưa luyện nhiều" },
+      { value: "focus_other", icon: "🔄", label: "Học ngoại ngữ khác (Nhật/Pháp/Hàn...)", sub: "Không chọn Tiếng Anh làm môn thi" },
+    ]
+  },
+  {
+    phase: 1, tag: "Năng lực", key: "confidence", type: "scale",
+    title: "Bạn tự tin đến mức nào khi bước vào phòng thi?",
+    desc: "1 = Rất dễ lo lắng, mất bình tĩnh khi thi     5 = Bình tĩnh, tự tin kiểm soát tốt",
+    min: "😰 Lo lắng", max: "😎 Tự tin",
+    emojis: ["😰", "😟", "😐", "🙂", "😎"]
+  },
+
+  // ── PHASE 3: Định hướng ──────────────────────────────────────────────────
+  {
+    phase: 2, tag: "Định hướng", key: "careerGoals", type: "multi_chips",
+    title: "Lĩnh vực nghề nghiệp nào bạn đang quan tâm?",
+    desc: "Chọn tất cả những lĩnh vực khiến bạn hứng thú (có thể chọn nhiều).",
+    options: [
+      { value: "tech", label: "🖥️ Công nghệ thông tin / AI" },
+      { value: "med", label: "🩺 Y tế / Dược / Y sinh" },
+      { value: "biz", label: "📊 Kinh doanh / Quản trị" },
+      { value: "finance", label: "💰 Tài chính / Ngân hàng / Chứng khoán" },
+      { value: "law", label: "⚖️ Luật / Hành chính" },
+      { value: "social", label: "🤝 Xã hội / Tâm lý / Giáo dục" },
+      { value: "art", label: "🎨 Truyền thông / Báo chí / Nghệ thuật" },
+      { value: "lang", label: "🌐 Ngoại ngữ / Quan hệ quốc tế" },
+      { value: "science", label: "🔬 Khoa học / Nghiên cứu" },
+      { value: "env", label: "🌿 Môi trường / Nông nghiệp" },
+      { value: "tourism", label: "✈️ Du lịch / Khách sạn" },
+      { value: "design", label: "🏗️ Kiến trúc / Thiết kế" },
+      { value: "agri", label: "🌾 Nông - Lâm - Thủy sản" },
+      { value: "sports", label: "⚽ Thể thao / Y học thể thao" },
+      { value: "undecided", label: "❓ Chưa xác định" },
+    ]
+  },
+  {
+    phase: 2, tag: "Định hướng", key: "workStyle", type: "single",
+    title: "Môi trường làm việc lý tưởng của bạn trông như thế nào?",
+    desc: "Hãy hình dung công việc trong tương lai — bạn muốn làm việc thế nào?",
+    options: [
+      { value: "office_data", icon: "💻", label: "Văn phòng / Máy tính", sub: "Phân tích, lập trình, thiết kế số" },
+      { value: "hospital_lab", icon: "🏥", label: "Bệnh viện / Phòng lab", sub: "Chăm sóc người, nghiên cứu thực nghiệm" },
+      { value: "outdoor_field", icon: "🌳", label: "Thực địa / Ngoài trời", sub: "Khảo sát, du lịch, nông nghiệp" },
+      { value: "media_creative", icon: "🎬", label: "Studio / Sáng tạo nội dung", sub: "Báo chí, nghệ thuật, truyền thông" },
+      { value: "people_service", icon: "🤝", label: "Tiếp xúc trực tiếp với người", sub: "Dạy học, tư vấn, dịch vụ" },
+    ]
+  },
+  {
+    phase: 2, tag: "Định hướng", key: "universityType", type: "single",
+    title: "Bạn muốn học ở loại trường nào?",
+    desc: "Mục tiêu trường ảnh hưởng đến việc chọn tổ hợp môn phù hợp.",
+    options: [
+      { value: "top_public", icon: "🏛️", label: "Đại học công lập top đầu", sub: "Bách Khoa, Y Hà Nội, Ngoại Thương, ĐHQG..." },
+      { value: "public_normal", icon: "🎓", label: "Đại học công lập thông thường", sub: "Các trường ĐH địa phương, chuyên ngành" },
+      { value: "private", icon: "🏫", label: "Đại học tư thục / quốc tế", sub: "VinUni, RMIT, FPT, Phenikaa..." },
+      { value: "vocational", icon: "🔧", label: "Cao đẳng / Nghề chuyên nghiệp", sub: "Học kỹ năng thực hành, ra nghề nhanh" },
+    ]
+  },
+  {
+    phase: 2, tag: "Định hướng", key: "futureCity", type: "single",
+    title: "Bạn có dự định học / làm việc ở nước ngoài không?",
+    desc: "Yếu tố này ảnh hưởng đến tầm quan trọng của môn Tiếng Anh trong tổ hợp.",
+    options: [
+      { value: "abroad_yes", icon: "✈️", label: "Có, tôi muốn du học hoặc làm việc quốc tế", sub: "Cần chú trọng tổ hợp có Tiếng Anh" },
+      { value: "abroad_maybe", icon: "🤔", label: "Có thể, chưa chắc", sub: "Để ngỏ cả hai hướng" },
+      { value: "vietnam", icon: "🇻🇳", label: "Không, tôi sẽ ở Việt Nam", sub: "Tập trung vào các tổ hợp nội địa" },
+    ]
+  },
+
+  // ── PHASE 4: Tính cách & Phong cách học ─────────────────────────────────
+  {
+    phase: 3, tag: "Tính cách", key: "personality", type: "multi_chips",
+    title: "Những từ nào mô tả đúng nhất tính cách của bạn?",
+    desc: "Chọn 2-4 từ bạn cảm thấy phù hợp nhất (chọn thành thật nhé).",
+    options: [
+      { value: "analytical", label: "🧮 Phân tích kỹ lưỡng" },
+      { value: "creative", label: "🎨 Sáng tạo, nhiều ý tưởng" },
+      { value: "empathetic", label: "❤️ Đồng cảm, quan tâm người khác" },
+      { value: "leader", label: "👑 Thích dẫn dắt, lãnh đạo" },
+      { value: "curious", label: "🔍 Tò mò, thích khám phá" },
+      { value: "social_p", label: "🗣️ Hoà đồng, nhiều bạn bè" },
+      { value: "precise", label: "🎯 Cẩn thận, tỉ mỉ, chính xác" },
+      { value: "adventurous", label: "🌟 Thích thử thách, mạo hiểm" },
+    ]
+  },
+  {
+    phase: 3, tag: "Phong cách học", key: "learningStyle", type: "single",
+    title: "Bạn học hiệu quả nhất theo cách nào?",
+    desc: "Chọn phong cách học phản ánh đúng cách bạn tiếp thu kiến thức.",
+    options: [
+      { value: "visual", icon: "🗺️", label: "Sơ đồ tư duy / hình ảnh / video", sub: "Cần nhìn thấy để hiểu sâu" },
+      { value: "hands_on", icon: "🔧", label: "Thực hành / làm bài tập", sub: "Học qua làm, luyện đề nhiều" },
+      { value: "reading", icon: "📚", label: "Đọc sách / ghi chép", sub: "Thích đọc và tự tổng hợp kiến thức" },
+      { value: "group", icon: "👥", label: "Thảo luận nhóm / giải thích cho bạn", sub: "Học qua chia sẻ và phản biện" },
+      { value: "solo", icon: "🎧", label: "Tự học độc lập / nghe giảng", sub: "Tập trung 1 mình, không cần nhóm" },
+      { value: "lab", icon: "⚗️", label: "Thí nghiệm / thực địa", sub: "Cần thực hành trực tiếp" },
+    ]
+  },
+  {
+    phase: 3, tag: "Phong cách học", key: "studyHours", type: "single",
+    title: "Bạn sẵn sàng đầu tư bao nhiêu thời gian học mỗi ngày?",
+    desc: "Một số tổ hợp môn đòi hỏi lượng bài tập và lý thuyết nhiều hơn.",
+    options: [
+      { value: "high", icon: "🔥", label: "Nhiều (5+ tiếng/ngày)", sub: "Tôi sẵn sàng học cật lực" },
+      { value: "medium", icon: "⚡", label: "Vừa phải (3-4 tiếng/ngày)", sub: "Học đều đặn, có thời gian nghỉ ngơi" },
+      { value: "low", icon: "🌙", label: "Ít hơn (1-2 tiếng/ngày)", sub: "Tôi muốn có thời gian cho hoạt động khác" },
+    ]
+  },
+  {
+    phase: 3, tag: "Phong cách học", key: "problemType", type: "single",
+    title: "Loại bài tập nào bạn thấy thú vị hơn?",
+    desc: "Cách bạn tiếp cận vấn đề phản ánh tư duy thiên về nhóm môn nào.",
+    options: [
+      { value: "calculation", icon: "📐", label: "Bài tính toán có đáp án rõ ràng", sub: "Toán, Lý, Hóa — có đúng / sai" },
+      { value: "experiment", icon: "🧪", label: "Bài thực nghiệm, quan sát", sub: "Sinh, Hóa — phân tích kết quả" },
+      { value: "essay", icon: "✍️", label: "Bài luận, trình bày quan điểm", sub: "Văn, Sử, GDCD — không có đáp án duy nhất" },
+      { value: "application", icon: "🌐", label: "Bài ứng dụng thực tế", sub: "Dịch thuật, phân tích tình huống" },
+    ]
+  },
+  {
+    phase: 3, tag: "Phong cách học", key: "memoryStyle", type: "single",
+    title: "Bạn ghi nhớ kiến thức tốt hơn theo cách nào?",
+    desc: "Điều này ảnh hưởng đến khả năng học thuộc các môn xã hội.",
+    options: [
+      { value: "logic_chain", icon: "🔗", label: "Hiểu công thức / logic, suy ra được", sub: "Không cần học thuộc nhiều" },
+      { value: "story", icon: "📖", label: "Qua câu chuyện, bối cảnh lịch sử", sub: "Dễ nhớ khi có ngữ cảnh" },
+      { value: "rote", icon: "🔄", label: "Lặp đi lặp lại nhiều lần", sub: "Ôn luyện kiên trì" },
+      { value: "visual_mem", icon: "🖼️", label: "Sơ đồ / bản đồ / hình ảnh", sub: "Nhìn hình ảnh để ghi nhớ" },
+    ]
+  },
+
+  // ── PHASE 5: Bối cảnh & Tâm lý ──────────────────────────────────────────
+  {
+    phase: 4, tag: "Bối cảnh", key: "familyPressure", type: "single",
+    title: "Gia đình bạn có định hướng nghề nghiệp cụ thể nào cho bạn không?",
+    desc: "Thông tin này giúp cân bằng giữa mong muốn cá nhân và kỳ vọng gia đình.",
+    options: [
+      { value: "tech", icon: "💻", label: "Gia đình muốn tôi học IT / Kỹ thuật", sub: "" },
+      { value: "med", icon: "🩺", label: "Gia đình muốn tôi học Y / Dược", sub: "" },
+      { value: "biz", icon: "📊", label: "Gia đình muốn tôi học Kinh tế / Kinh doanh", sub: "" },
+      { value: "gov", icon: "🏛️", label: "Gia đình muốn tôi làm công chức / giáo viên", sub: "" },
+      { value: "none", icon: "🕊️", label: "Gia đình tôn trọng lựa chọn của tôi", sub: "" },
+      { value: "self", icon: "💪", label: "Tôi tự quyết định, không quan tâm ý kiến khác", sub: "" },
+    ]
+  },
+  {
+    phase: 4, tag: "Tâm lý", key: "decisionStyle", type: "single",
+    title: "Khi phải đưa ra quyết định quan trọng, bạn thường làm gì?",
+    desc: "Cách ra quyết định phản ánh mức độ tự chủ của bạn trong chọn môn thi.",
+    options: [
+      { value: "research", icon: "🔍", label: "Tìm hiểu kỹ, thu thập thông tin đầy đủ", sub: "Mất thời gian hơn nhưng chắc chắn hơn" },
+      { value: "gut", icon: "❤️", label: "Tin vào trực giác và cảm xúc", sub: "Đôi khi liều nhưng thường đúng" },
+      { value: "consult", icon: "🤝", label: "Tham khảo ý kiến nhiều người", sub: "Cần nghe nhiều góc nhìn trước khi quyết" },
+      { value: "pros_cons", icon: "⚖️", label: "Liệt kê ưu nhược điểm từng phương án", sub: "Có hệ thống, logic" },
+    ]
+  },
+  {
+    phase: 4, tag: "Tâm lý", key: "riskTolerance", type: "single",
+    title: "Bạn có sẵn sàng chọn tổ hợp \"khó\" để tăng cơ hội vào trường top không?",
+    desc: "Một số tổ hợp có điểm chuẩn cao hơn nhưng mở ra nhiều ngành hot hơn.",
+    options: [
+      { value: "yes", icon: "🔥", label: "Có, tôi sẵn sàng đặt cược cao", sub: "Cố gắng hết sức để vào trường tốt nhất" },
+      { value: "maybe", icon: "⚡", label: "Có thể, nếu nó phù hợp với tôi", sub: "Thách thức vừa phải, có tính toán" },
+      { value: "no", icon: "🛡️", label: "Không, tôi muốn chọn chắc ăn hơn", sub: "Ưu tiên đỗ trường phù hợp hơn trường top" },
+    ]
+  },
+  {
+    phase: 4, tag: "Tâm lý", key: "stressResponse", type: "single",
+    title: "Khi gặp áp lực học tập hoặc thi cử, bạn thường phản ứng thế nào?",
+    desc: "Giúp đánh giá xem bạn phù hợp với tổ hợp đòi hỏi cao hay vừa sức hơn.",
+    options: [
+      { value: "push_harder", icon: "💪", label: "Càng áp lực, tôi càng cố gắng hơn", sub: "Áp lực là động lực của tôi" },
+      { value: "plan", icon: "📋", label: "Tôi lên kế hoạch và thực hiện từng bước", sub: "Có tổ chức giúp tôi bình tĩnh" },
+      { value: "anxious", icon: "😰", label: "Tôi dễ lo lắng, mất ngủ, khó tập trung", sub: "Tôi cần môi trường ít áp lực hơn" },
+      { value: "balanced", icon: "🧘", label: "Tôi giữ được cân bằng khá tốt", sub: "Không quá lo, không quá bình thản" },
+    ]
+  },
+  {
+    phase: 4, tag: "Tương lai", key: "salaryPriority", type: "single",
+    title: "Điều gì quan trọng hơn với bạn khi chọn nghề?",
+    desc: "Không có câu trả lời đúng hay sai — chỉ cần trung thực với bản thân.",
+    options: [
+      { value: "passion", icon: "❤️", label: "Làm điều mình yêu thích", sub: "Dù lương không cao cũng được" },
+      { value: "salary", icon: "💰", label: "Thu nhập cao và ổn định", sub: "Tài chính là ưu tiên số 1" },
+      { value: "impact", icon: "🌍", label: "Tạo ra ý nghĩa cho xã hội", sub: "Đóng góp cho cộng đồng" },
+      { value: "balance", icon: "⚖️", label: "Cân bằng giữa cả ba yếu tố trên", sub: "Không muốn đánh đổi hoàn toàn" },
+    ]
+  },
+  {
+    phase: 4, tag: "Tương lai", key: "roleModel", type: "single",
+    title: "Người nào trong các ngành sau truyền cảm hứng cho bạn nhất?",
+    desc: "Đây không phải nghề bạn phải chọn — chỉ là người mà bạn ngưỡng mộ.",
+    options: [
+      { value: "engineer", icon: "🏗️", label: "Kỹ sư, lập trình viên, nhà khoa học", sub: "Người xây dựng và phát minh" },
+      { value: "doctor", icon: "🩺", label: "Bác sĩ, dược sĩ, nhà nghiên cứu y học", sub: "Người cứu chữa và chăm sóc" },
+      { value: "writer", icon: "✍️", label: "Nhà văn, nhà báo, nghệ sĩ", sub: "Người kể chuyện và truyền cảm hứng" },
+      { value: "ceo", icon: "🚀", label: "Doanh nhân, CEO, nhà đầu tư", sub: "Người tạo ra giá trị kinh tế" },
+      { value: "teacher", icon: "🎓", label: "Giáo viên, nhà giáo dục, nhà hoạt động XH", sub: "Người thay đổi cuộc sống người khác" },
+    ]
+  },
+  {
+    phase: 4, tag: "Tổng kết", key: "finalPriority", type: "single",
+    title: "Điều bạn ưu tiên NHẤT khi chọn tổ hợp môn thi là gì?",
+    desc: "Câu hỏi cuối cùng — hãy chọn 1 điều quan trọng nhất với bạn.",
+    options: [
+      { value: "fit_strength", icon: "💪", label: "Chọn môn tôi giỏi nhất để đạt điểm cao", sub: "Tối ưu điểm số trước tiên" },
+      { value: "fit_passion", icon: "❤️", label: "Chọn môn tôi thực sự yêu thích", sub: "Học có hứng, không chán" },
+      { value: "fit_career", icon: "🎯", label: "Chọn theo ngành nghề tương lai tôi muốn", sub: "Xét tuyển đúng ngành mục tiêu" },
+      { value: "fit_family", icon: "👨‍👩‍👧", label: "Chọn theo định hướng gia đình", sub: "Tôn trọng ý kiến của gia đình" },
+    ]
+  },
+];
+
+// ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
+
+const TOTAL_STEPS = QUESTIONS.length;
+
+const INITIAL_ANSWERS = {
+  interest: null, favoriteActivity: null, dreamProject: null, subjectEnergy: null,
+  likedSubjects: [], strongSubjects: [], mathLevel: null, langLevel: null, confidence: 3,
+  careerGoals: [], workStyle: null, universityType: null, futureCity: null,
+  personality: [], learningStyle: null, studyHours: null, problemType: null, memoryStyle: null,
+  familyPressure: null, decisionStyle: null, riskTolerance: null, stressResponse: null,
+  salaryPriority: null, roleModel: null, finalPriority: null,
+};
+
+export default function FutureTrack() {
+  const [phase, setPhase] = useState("intro");
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState(INITIAL_ANSWERS);
+
+  const q = QUESTIONS[step];
+  const progress = (step / TOTAL_STEPS) * 100;
+  const currentPhaseLabel = PHASES[q?.phase || 0]?.label || "";
+
+  const isMultiKey = (key) => ["likedSubjects", "strongSubjects", "careerGoals", "personality"].includes(key);
+
+  const canNext = () => {
+    if (!q) return false;
+    const { type, key } = q;
+    if (type === "single") return answers[key] !== null;
+    if (type === "multi_subjects") return answers.likedSubjects.length >= 1;
+    if (type === "multi_chips") return (answers[key] || []).length >= 1;
+    return true;
+  };
+
+  const handleSingle = (key, val) => setAnswers(prev => ({ ...prev, [key]: val }));
+
+  const handleChip = (key, val) => {
+    setAnswers(prev => {
+      const arr = prev[key] || [];
+      return { ...prev, [key]: arr.includes(val) ? arr.filter(v => v !== val) : [...arr, val] };
+    });
+  };
+
+  const handleSubject = (sub) => {
+    setAnswers(prev => {
+      const arr = prev.likedSubjects;
+      return { ...prev, likedSubjects: arr.includes(sub) ? arr.filter(s => s !== sub) : [...arr, sub] };
+    });
+  };
+
+  const handleNext = () => {
+    if (step < TOTAL_STEPS - 1) setStep(s => s + 1);
+    else setPhase("result");
+  };
+
+  const handleBack = () => setStep(s => s - 1);
+
+  const handleReset = () => {
+    setPhase("intro");
+    setStep(0);
+    setAnswers(INITIAL_ANSWERS);
+  };
+
+  const results = COMBOS.map(c => ({ ...c, score: calcScore(c, answers) })).sort((a, b) => b.score - a.score);
+  const top = results[0];
+
+  // ── PROFILE SUMMARY ──
+  const profileSummary = () => {
+    const lines = [];
+    if (answers.mathLevel === "strong") lines.push(["Toán học", "💪 Giỏi / Xuất sắc"]);
+    else if (answers.mathLevel === "weak") lines.push(["Toán học", "📚 Cần cải thiện"]);
+    if (answers.langLevel === "advanced") lines.push(["Tiếng Anh", "🌟 Giỏi"]);
+    if (answers.langLevel === "focus_other") lines.push(["Ngoại ngữ", "🔄 Ngôn ngữ khác"]);
+    if (answers.likedSubjects.length) lines.push(["Môn yêu thích", answers.likedSubjects.slice(0, 4).join(", ")]);
+    if (answers.careerGoals.length) {
+      const labelMap = { tech:"CNTT/AI", med:"Y tế", biz:"Kinh doanh", finance:"Tài chính", law:"Luật", social:"Xã hội", art:"Truyền thông", lang:"Ngoại ngữ", science:"Khoa học", env:"Môi trường", tourism:"Du lịch", design:"Kiến trúc", agri:"Nông nghiệp", sports:"Thể thao", undecided:"Chưa rõ" };
+      lines.push(["Lĩnh vực quan tâm", answers.careerGoals.map(g => labelMap[g] || g).slice(0, 3).join(", ")]);
+    }
+    if (answers.confidence) lines.push(["Tự tin thi cử", `${["😰","😟","😐","🙂","😎"][answers.confidence-1]} ${answers.confidence}/5`]);
+    return lines;
+  };
+
+  const personalizedTips = () => {
+    const tips = [];
+    tips.push(`Tổ hợp ${top.code} phù hợp nhất với bạn. Hãy tham khảo thêm với giáo viên chủ nhiệm.`);
+    if (answers.confidence <= 2) tips.push("Bạn dễ căng thẳng khi thi — hãy ưu tiên tổ hợp có môn bạn tự tin nhất để tối ưu điểm số.");
+    if (answers.familyPressure !== "none" && answers.familyPressure !== "self" && answers.familyPressure !== null) tips.push("Gia đình có định hướng cho bạn — hãy thảo luận thẳng thắn để tìm điểm giao giữa mong muốn của hai phía.");
+    if (answers.futureCity === "abroad_yes") tips.push("Vì bạn muốn du học, hãy ưu tiên tổ hợp có Tiếng Anh và cân nhắc chứng chỉ IELTS/TOEFL song song.");
+    if (answers.studyHours === "low") tips.push("Với thời gian học hạn chế, hãy chọn tổ hợp môn bạn thực sự thích — học ít nhưng có hứng thú vẫn hiệu quả hơn.");
+    if ((answers.careerGoals || []).includes("undecided")) tips.push("Bạn chưa rõ định hướng nghề — hãy thử tìm hiểu các buổi hướng nghiệp hoặc bài trắc nghiệm MBTI/Holland để khám phá thêm.");
+    tips.push("Kiểm tra kỹ điều kiện xét tuyển của các trường bạn muốn vào — thông tin tuyển sinh thay đổi hàng năm.");
+    return tips;
+  };
+
+  // ── INTRO ──
+  if (phase === "intro") return (
+    <div className="app">
+      <style>{style}</style>
+      <div className="header">
+        <div className="logo-badge"><div className="logo-dot"></div>FutureTrack</div>
+        <div className="title">FutureTrack</div>
+        <div className="subtitle">Công cụ tư vấn lựa chọn tổ hợp môn thi tốt nghiệp THPT thông minh dành cho học sinh lớp 12</div>
+      </div>
+      <div className="card">
+        <div className="intro-features">
+          <div className="feature-item">
+            <div className="feature-icon">🎯</div>
+            <div className="feature-title">25 câu hỏi</div>
+            <div className="feature-text">Phân tích toàn diện từ sở thích, năng lực đến tính cách</div>
+          </div>
+          <div className="feature-item">
+            <div className="feature-icon">📚</div>
+            <div className="feature-title">15 tổ hợp môn</div>
+            <div className="feature-text">Phân tích đầy đủ tất cả tổ hợp xét tuyển phổ biến 2025</div>
+          </div>
+          <div className="feature-item">
+            <div className="feature-icon">🚀</div>
+            <div className="feature-title">Hướng nghiệp chi tiết</div>
+            <div className="feature-text">Gợi ý ngành học, trường thi và lời khuyên cá nhân hóa</div>
+          </div>
+        </div>
+        <div style={{background:'rgba(245,158,11,0.06)', border:'1px solid rgba(245,158,11,0.15)', borderRadius:12, padding:'14px 16px', marginBottom:24, fontSize:13, color:'#94a3b8', lineHeight:1.6}}>
+          💡 <strong style={{color:'#f59e0b'}}>Lưu ý:</strong> Đây là công cụ tham khảo, không thay thế tư vấn từ giáo viên hướng nghiệp. Hãy trả lời thành thật để nhận gợi ý chính xác nhất. Thời gian làm: ~5-7 phút.
+        </div>
+        <button className="start-btn" onClick={() => setPhase("quiz")}>
+          Bắt đầu khảo sát → 25 câu hỏi • 5 phần
+        </button>
+      </div>
+    </div>
+  );
+
+  // ── QUIZ ──
+  if (phase === "quiz") return (
+    <div className="app">
+      <style>{style}</style>
+      <div className="header">
+        <div className="logo-badge"><div className="logo-dot"></div>FutureTrack</div>
+      </div>
+
+      <div className="progress-wrap">
+        <div className="progress-label">
+          <span>Câu hỏi {step + 1} / {TOTAL_STEPS}</span>
+          <span>{Math.round(progress)}% hoàn thành</span>
+        </div>
+        <div className="progress-track">
+          <div className="progress-fill" style={{ width: `${progress}%` }}></div>
+        </div>
+        <div style={{textAlign:'center', marginTop:8}}>
+          <span className="phase-label">{currentPhaseLabel}</span>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="section-tag">✦ {q.tag}</div>
+        <div className="question-title">{q.title}</div>
+        <div className="question-desc">{q.desc}</div>
+
+        {/* Single choice */}
+        {q.type === "single" && (
+          <div className={`options-grid ${q.options.length >= 5 ? 'col1' : ''}`}>
+            {q.options.map(opt => (
+              <button
+                key={opt.value}
+                className={`option-btn ${answers[q.key] === opt.value ? 'selected' : ''}`}
+                onClick={() => handleSingle(q.key, opt.value)}
+              >
+                {opt.icon && <span className="option-icon">{opt.icon}</span>}
+                <div>
+                  <div className="option-label">{opt.label}</div>
+                  {opt.sub && <div className="option-sub">{opt.sub}</div>}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Multi subjects */}
+        {q.type === "multi_subjects" && (
+          <>
+            <div className="subjects-grid">
+              {SUBJECTS_ALL.map(sub => (
+                <button
+                  key={sub}
+                  className={`subject-tag ${answers.likedSubjects.includes(sub) ? 'selected' : ''}`}
+                  onClick={() => handleSubject(sub)}
+                >
+                  {sub}
+                </button>
+              ))}
+            </div>
+            <div className="tag-hint">✅ Đã chọn {answers.likedSubjects.length} môn</div>
+          </>
+        )}
+
+        {/* Multi chips */}
+        {q.type === "multi_chips" && (
+          <>
+            <div className="subjects-grid">
+              {q.options.map(opt => (
+                <button
+                  key={opt.value}
+                  className={`subject-tag ${(answers[q.key] || []).includes(opt.value) ? 'selected' : ''}`}
+                  onClick={() => handleChip(q.key, opt.value)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <div className="tag-hint">✅ Đã chọn {(answers[q.key] || []).length} mục</div>
+          </>
+        )}
+
+        {/* Scale */}
+        {q.type === "scale" && (
+          <div className="slider-wrap">
+            <div className="slider-labels">
+              <span>{q.min}</span>
+              <span>{q.max}</span>
+            </div>
+            <div className="scale-row">
+              {[1, 2, 3, 4, 5].map(v => (
+                <button
+                  key={v}
+                  className={`scale-btn ${answers[q.key] === v ? 'selected' : ''}`}
+                  onClick={() => handleSingle(q.key, v)}
+                >
+                  <div>{q.emojis[v - 1]}</div>
+                  <div className="scale-num">{v}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="btn-row">
+          {step > 0 && (
+            <button className="btn btn-ghost" onClick={handleBack}>← Quay lại</button>
+          )}
+          <button className="btn btn-primary" onClick={handleNext} disabled={!canNext()}>
+            {step < TOTAL_STEPS - 1 ? "Tiếp theo →" : "Xem kết quả 🎯"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // ── RESULT ──
+  const tips = personalizedTips();
+  const profile = profileSummary();
+
+  return (
+    <div className="app">
+      <style>{style}</style>
+      <div className="header">
+        <div className="logo-badge"><div className="logo-dot"></div>FutureTrack</div>
+      </div>
+
+      <div className="card">
+        <div className="result-header">
+          <div className="result-emoji">🎓</div>
+          <div className="result-title">Kết quả phân tích của bạn</div>
+          <div className="result-sub">Dựa trên 25 câu hỏi về sở thích, năng lực và định hướng, đây là các tổ hợp môn phù hợp nhất với bạn:</div>
+        </div>
+
+        {/* Profile summary */}
+        {profile.length > 0 && (
+          <div className="profile-card">
+            <div className="profile-title">🪪 Hồ sơ học sinh của bạn</div>
+            {profile.map(([k, v], i) => (
+              <div className="profile-row" key={i}>
+                <span className="profile-key">{k}</span>
+                <span className="profile-val">{v}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="result-section-title">📊 Gợi ý tổ hợp môn — top 5 phù hợp nhất</div>
+
+        {results.slice(0, 5).map((r, i) => (
+          <div className={`recommend-card ${i === 0 ? 'top' : ''}`} key={r.code}>
+            <div className="rc-header">
+              <div className="rc-name">{i === 0 ? "⭐ " : `${i + 1}. `}{r.name}</div>
+              <div className="score-badge">{r.score}% phù hợp</div>
+            </div>
+            <div className="match-bar-wrap">
+              <div className="match-bar-track">
+                <div className="match-bar-fill" style={{ width: `${r.score}%` }}></div>
+              </div>
+            </div>
+            <div className="rc-subjects">
+              {r.subjects.map(s => (
+                <span key={s} className={`rc-subject ${answers.likedSubjects.includes(s) ? 'match' : ''}`}>{s}</span>
+              ))}
+            </div>
+            <div className="rc-desc">{r.desc}</div>
+            <div style={{fontSize:12, color:'var(--muted)', marginBottom:6}}>Ngành nghề phù hợp:</div>
+            <div className="rc-careers">
+              {r.careers.map(c => (
+                <span key={c} className="career-chip">🎯 {c}</span>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        {/* Personalized tips */}
+        <div className="tips-card">
+          <div className="tips-title">💡 Lời khuyên dành riêng cho bạn</div>
+          {tips.map((tip, i) => (
+            <div className="tip-item" key={i}>
+              <span className="tip-num">{String(i + 1).padStart(2, '0')}</span>
+              <span>{tip}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="divider"></div>
+        <div style={{fontSize:12, color:'var(--muted)', textAlign:'center', lineHeight:1.7, padding:'0 8px'}}>
+          ⚠️ Đây là kết quả tham khảo, không phải quyết định cuối cùng. Hãy trao đổi thêm với giáo viên chủ nhiệm, chuyên viên tư vấn hướng nghiệp và gia đình trước khi đưa ra lựa chọn.
+        </div>
+
+        <button className="restart-btn" onClick={handleReset}>🔄 Làm lại khảo sát từ đầu</button>
+      </div>
+    </div>
+  );
+}
